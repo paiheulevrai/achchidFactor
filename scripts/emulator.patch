@@ -1,0 +1,38 @@
+diff --git a/source/dsp56kBase/threadtools.cpp b/source/dsp56kBase/threadtools.cpp
+index da83b38..3e2489f 100644
+--- a/source/dsp56kBase/threadtools.cpp
++++ b/source/dsp56kBase/threadtools.cpp
+@@ -43,6 +43,7 @@ namespace dsp56k
+ 
+ 	void SetThreadName( DWORD dwThreadID, const char* threadName)
+ 	{
++#ifdef _MSC_VER
+ 		THREADNAME_INFO info;
+ 		info.dwType = 0x1000;
+ 		info.szName = threadName;
+@@ -56,6 +57,10 @@ namespace dsp56k
+ 		__except(EXCEPTION_EXECUTE_HANDLER)
+ 		{
+ 		}
++#else
++        (void)dwThreadID;
++        (void)threadName;
++#endif
+ 	}
+ 
+ 	// SetThreadDescription is Win10 1607+. Load it dynamically so we stay compatible with Win7.
+diff --git a/source/dsp56kEmu/dsp.cpp b/source/dsp56kEmu/dsp.cpp
+index 48d1cbc..d53c19c 100644
+--- a/source/dsp56kEmu/dsp.cpp
++++ b/source/dsp56kEmu/dsp.cpp
+@@ -196,7 +196,9 @@ namespace dsp56k
+ 		execInterrupt(vba);
+ 	}
+ 
+-	void DSP::execInterrupt(const TWord vba)
++	void DSP::execInterrupt(const TWord vectorOffset)
+ 	{
++		// DSP56300FM 5.4.4.4: VBA supplies bits 23..8 of the vector address.
++		const TWord vba = (reg.vba.var & 0xffff00) | (vectorOffset & 0xff);
+ 		pcCurrentInstruction = vba;
+ 		m_processingMode = FastInterrupt;

@@ -1,0 +1,17 @@
+{
+  "dsp56300": {
+    "url": "https://github.com/dsp56300/dsp56300.git",
+    "commit": "8b731966f9792789adc39fe180a8cf68508f816a",
+    "directory": "pitchfactor-analysis/dsp56300"
+  },
+  "mutable": {
+    "url": "https://github.com/pichenettes/eurorack.git",
+    "commit": "f4cfa7697095a28d292bff758beb51deb49b5a86",
+    "directory": "chipnomad_lib/external/mutable"
+  },
+  "open303": {
+    "url": "https://github.com/RobinSchmidt/Open303.git",
+    "commit": "313bf0d9ade7c1dcb6b3a74f5ea1780a29d70074",
+    "directory": "chipnomad_lib/external/open303"
+  }
+}

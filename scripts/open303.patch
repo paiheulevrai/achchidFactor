@@ -1,0 +1,100 @@
+diff --git a/Source/DSPCode/GlobalDefinitions.h b/Source/DSPCode/GlobalDefinitions.h
+--- a/Source/DSPCode/GlobalDefinitions.h
++++ b/Source/DSPCode/GlobalDefinitions.h
+@@ -47,6 +47,9 @@
+ // unsigned 32 bit integers:
+ #ifdef _MSC_VER
+ typedef unsigned __int32 UINT32;
++#elif defined(_WIN32)
++// Match the Windows SDK typedef under MinGW too.
++typedef unsigned int UINT32;
+ #else
+ typedef unsigned long UINT32;
+ #endif
+diff --git a/Source/DSPCode/rosic_FunctionTemplates.h b/Source/DSPCode/rosic_FunctionTemplates.h
+--- a/Source/DSPCode/rosic_FunctionTemplates.h
++++ b/Source/DSPCode/rosic_FunctionTemplates.h
+@@ -5,6 +5,7 @@
+ //#include "GlobalDefinitions.h"
+ #include "rosic_RealFunctions.h"
+ #include <algorithm>
++#include <cstring>
+ 
+ namespace rosic
+ {
+diff --git a/Source/DSPCode/rosic_Open303.h b/Source/DSPCode/rosic_Open303.h
+--- a/Source/DSPCode/rosic_Open303.h
++++ b/Source/DSPCode/rosic_Open303.h
+@@ -1,6 +1,8 @@
+ #ifndef rosic_Open303_h
+ #define rosic_Open303_h
+ 
++#include "GlobalDefinitions.h"
++#include <climits>
+ #include "rosic_MidiNoteEvent.h"
+ #include "rosic_BlendOscillator.h"
+ #include "rosic_BiquadFilter.h"
+@@ -220,12 +222,16 @@
+ 
+     /** Calculates onse output sample at a time. */
+     INLINE double getSample(); 
++    INLINE double getSampleWithExternalInput(double input);
+ 
+     //-----------------------------------------------------------------------------------------------
+     // event handling:
+ 
+     /** Accepts note-on events (note offs are also handled here as note ons with velocity zero). */ 
+     void noteOn(int noteNumber, int velocity, double detune);
++    void trigger(int noteNumber, bool accent) { triggerNote(noteNumber, accent); }
++    void slide(int noteNumber, bool accent) { slideToNote(noteNumber, accent); }
++    void release() { releaseNote(currentNote); }
+ 
+     /** Turns all possibly running notes off. */
+     void allNotesOff();
+@@ -407,6 +413,32 @@
+     return tmp;
+   }
+ 
++  INLINE double Open303::getSampleWithExternalInput(double input)
++  {
++    // Keep the original 303 VCF/VCA/envelope path; only replace the VCO source.
++    if( idle ) return 0.0;
++    double instFreq = pitchSlewLimiter.getSample(oscFreq);
++    oscillator.setFrequency(instFreq*pitchWheelFactor);
++    oscillator.calculateIncrement();
++    double mainEnvOut = mainEnv.getSample();
++    double tmp1 = n1 * rc1.getSample(mainEnvOut), tmp2 = accentGain > 0.0 ? mainEnvOut : 0.0;
++    tmp2 = n2 * rc2.getSample(tmp2);
++    tmp1 = envScaler * (tmp1 - envOffset); tmp2 = accentGain * tmp2;
++    filter.setCutoff(cutoff * pow(2.0, tmp1 + tmp2));
++    double ampEnvOut = ampEnv.getSample();
++    if( ampEnv.isNoteOn() ) ampEnvOut += 0.45*mainEnvOut + accentGain*4.0*mainEnvOut;
++    ampEnvOut = ampDeClicker.getSample(ampEnvOut);
++    double tmp = 0.0;
++    for(int i=1; i<=oversampling; i++) {
++      tmp = highpass1.getSample(-input);
++      tmp = filter.getSample(tmp);
++      tmp = antiAliasFilter.getSample(tmp);
++    }
++    tmp = allpass.getSample(tmp); tmp = highpass2.getSample(tmp); tmp = notch.getSample(tmp);
++    idle = false;
++    return tmp * ampEnvOut * ampScaler;
++  }
++
+ }
+ 
+ #endif 
+diff --git a/Source/DSPCode/rosic_TeeBeeFilter.h b/Source/DSPCode/rosic_TeeBeeFilter.h
+--- a/Source/DSPCode/rosic_TeeBeeFilter.h
++++ b/Source/DSPCode/rosic_TeeBeeFilter.h
+@@ -151,8 +151,8 @@
+   {
+     if( newCutoff != cutoff )
+     {
+-      if( newCutoff < 200.0 )  // an absolute floor for the cutoff frequency - tweakable
+-        cutoff = 200.0;  
++      if( newCutoff < 20.0 )  // shared post-filter range; was 200 Hz upstream
++        cutoff = 20.0;
+       else if( newCutoff > 20000.0 )
+         cutoff = 20000.0;
+       else

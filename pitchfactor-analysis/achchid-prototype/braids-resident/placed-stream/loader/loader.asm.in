@@ -1,0 +1,129 @@
+; Offline candidate DSP addresses. Not a BAM or physical Flash offset map.
+; Original memory/GPIO/codec wiring and cold boot must still be verified.
+        org p:@STUB@
+cold_entry
+        move #>$300,sr
+        move #>0,sp
+        move #>0,sc
+        movep #>0,x:<<$fffffe
+        movep #>0,x:<<$ffffff
+        move #>$204080,omr
+        movep #>$400539,x:<<$fffff9
+        movep #>$d00439,x:<<$fffff8
+        movep #>$400521,x:<<$fffff7
+        movep #>$1fe942,x:<<$fffffb
+        movep #>0,x:<<$ffff8f
+        movep #>0,x:<<$ffff8b
+        movep #>0,x:<<$ffff87
+        movep #>0,x:<<$ffffec
+        movep #>0,x:<<$ffffe8
+        movep #>0,x:<<$ffffe4
+        movep #>0,x:<<$ffffe0
+        movep #>0,x:<<$ffffdc
+        movep #>0,x:<<$ffffd8
+        move #>$ffffff,m0
+        move #>$ffffff,m1
+        move #>$ffffff,m2
+        move #>$ffffff,m3
+        move #>$ffffff,m4
+        move #>$ffffff,m5
+        move #>$ffffff,m6
+        move #>$ffffff,m7
+        move #>$43188e,r7
+@RESIDENT@
+        jsr >$100
+        ori #3,mr
+        movep #>0,x:<<$ffff8f
+        move #>$ffffff,m0
+        move #>$ffffff,m1
+        move #>$ffffff,m2
+        move #>$ffffff,m3
+        move #>$ffffff,m4
+        move #>$ffffff,m5
+        move #>$ffffff,m6
+        move #>$ffffff,m7
+@IMAGES@
+        move #>$1800,r7
+        jsr >$994
+@INITIAL@
+@COUNTERS@
+        clr a
+        move #>$480,r0
+        do #64,clear_output_done
+        move a1,x:(r0)+
+clear_output_done
+        clr a
+        move #>$400,r0
+        do #128,clear_pcm_done
+        move a1,y:(r0)+
+clear_pcm_done
+        clr a
+        move #>$41a000,r0
+        move #>256,n0
+        nop
+        do #8,clear_metadata_done
+        move a1,y:(r0)+n0
+clear_metadata_done
+        clr a
+        nop
+        move a1,x:>$5b0
+        jsr >$b00
+        move #>1,a
+        nop
+        move a1,x:>$5b0
+        jsr >$b00
+        jsr >$818
+        jsr >$b00
+        jsr >$818
+        jsr >$b00
+        jsr >$818
+        jsr >$b00
+        jsr >$818
+        jsr >$7f3
+        jsr >$7f3
+        jsr >$7f3
+        jsr >$7f3
+        jsr >$7f3
+        jsr >$7f3
+        move #>1,a
+        jsr >$4005e4
+        move #>$bf080,x0
+        move #>$300,x1
+        move x0,p:>$1b1e
+        move x1,p:>$1b1f
+        ; Stock DSP route D1A1BF/D20BB9: E7, >=50 ms settling, then E6.
+        ; 4095*2048 NOPs cover 50 ms even at the identified 150 MHz speed grade.
+        bset #7,y:<<$ffff9d
+        do #4095,audio_route_settled
+        do #2048,audio_route_inner
+        nop
+audio_route_inner
+        nop
+audio_route_settled
+        bset #6,y:<<$ffff9d
+        bset #22,x:<<$ffffe0
+        andi #$fc,mr
+        jmp >$8b1
+
+copy_p
+        nop
+        do n0,copy_p_done
+        move p:(r0)+,x0
+        move x0,p:(r1)+
+copy_p_done
+        rts
+copy_x
+        nop
+        do n0,copy_x_done
+        move p:(r0)+,x0
+        move x0,x:(r1)+
+copy_x_done
+        rts
+copy_y
+        nop
+        do n0,copy_y_done
+        move p:(r0)+,x0
+        move x0,y:(r1)+
+copy_y_done
+        rts
+        end

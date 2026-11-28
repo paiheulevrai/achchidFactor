@@ -1,0 +1,454 @@
+{
+  "entry": 4235535,
+  "p_start": 4235264,
+  "p_end": 4244534,
+  "y_start": 4292608,
+  "y_end": 4296844,
+  "stack": 4096,
+  "stack_words": 2048,
+  "caller": 4247552,
+  "bridge": 4247808,
+  "init_caller": 4248320,
+  "init": 4248576,
+  "save": 258048,
+  "command": 258288,
+  "result": 258289,
+  "native_stack": 253952,
+  "symbols": {
+    "Fmodel_init": [
+      "P",
+      4235264
+    ],
+    "Fnote": [
+      "P",
+      4235300
+    ],
+    "Frelease": [
+      "P",
+      4235354
+    ],
+    "Fpanic": [
+      "P",
+      4235379
+    ],
+    "Fbend": [
+      "P",
+      4235404
+    ],
+    "Fcontrol": [
+      "P",
+      4235431
+    ],
+    "Fresident_braids_entry": [
+      "P",
+      4235535
+    ],
+    "Fdispatched": [
+      "Y",
+      4292608
+    ],
+    "Finitialized_model": [
+      "Y",
+      4292609
+    ],
+    "Fevents": [
+      "Y",
+      4292610
+    ],
+    "Fmidi": [
+      "Y",
+      4292618
+    ],
+    "Fanalog": [
+      "Y",
+      4292891
+    ],
+    "Fswarm": [
+      "Y",
+      4292916
+    ],
+    "Fcsaw": [
+      "Y",
+      4292937
+    ],
+    "Fach_braids_increments": [
+      "Y",
+      4293461
+    ],
+    "Fach_umul16": [
+      "P",
+      4240414
+    ],
+    "Fach_braids_div32_16": [
+      "P",
+      4235890
+    ],
+    "Fach_braids_increment": [
+      "P",
+      4235973
+    ],
+    "Fach_csaw_init": [
+      "P",
+      4236062
+    ],
+    "Fach_csaw_render": [
+      "P",
+      4236091
+    ],
+    "Fach_swarm_cutoff": [
+      "Y",
+      4293655
+    ],
+    "Fach_swarm_overdrive": [
+      "Y",
+      4294169
+    ],
+    "Fach_swarm_init": [
+      "P",
+      4237451
+    ],
+    "Fach_swarm_strike": [
+      "P",
+      4237507
+    ],
+    "Fach_swarm_render": [
+      "P",
+      4237512
+    ],
+    "Fach_analog_sine": [
+      "Y",
+      4294683
+    ],
+    "Fach_analog_sine_fold": [
+      "Y",
+      4294940
+    ],
+    "Fach_analog_tri_fold": [
+      "Y",
+      4295197
+    ],
+    "Fanalog_render": [
+      "P",
+      4238652
+    ],
+    "Fach_analog_macro_init": [
+      "P",
+      4239984
+    ],
+    "Fmix": [
+      "P",
+      4240004
+    ],
+    "Fach_sawsquare_render": [
+      "P",
+      4240157
+    ],
+    "Fach_sinetriangle_render": [
+      "P",
+      4240225
+    ],
+    "Frender": [
+      "P",
+      4240423
+    ],
+    "Frender_plain": [
+      "P",
+      4241423
+    ],
+    "Fach_sawsquare_next_init": [
+      "P",
+      4242063
+    ],
+    "Fach_sawsquare_next_render": [
+      "P",
+      4242083
+    ],
+    "Ffind": [
+      "P",
+      4242331
+    ],
+    "Fremove_at": [
+      "P",
+      4242358
+    ],
+    "Fsound": [
+      "P",
+      4242402
+    ],
+    "Fdown": [
+      "P",
+      4242449
+    ],
+    "Fup": [
+      "P",
+      4242505
+    ],
+    "Fach_midi_init": [
+      "P",
+      4242560
+    ],
+    "Fach_midi_panic": [
+      "P",
+      4242596
+    ],
+    "Fach_midi_bassbot": [
+      "P",
+      4242612
+    ],
+    "Fach_midi_channel": [
+      "P",
+      4242617
+    ],
+    "Fach_midi_test": [
+      "P",
+      4242648
+    ],
+    "Fach_midi_feed": [
+      "P",
+      4242700
+    ],
+    "Fach_main_rc": [
+      "Y",
+      4295454
+    ],
+    "Fach_amp_decay_rc": [
+      "Y",
+      4295458
+    ],
+    "Fach_release_rc": [
+      "Y",
+      4295460
+    ],
+    "Fach_initial_main": [
+      "Y",
+      4295466
+    ],
+    "Fach_accent_q23": [
+      "Y",
+      4295470
+    ],
+    "Fach_boost_q23": [
+      "Y",
+      4295571
+    ],
+    "Fach_volume_q23": [
+      "Y",
+      4295672
+    ],
+    "Fach_events_write": [
+      "P",
+      4242895
+    ],
+    "Fy": [
+      "P",
+      4242997
+    ],
+    "Ffixed": [
+      "P",
+      4243010
+    ],
+    "Frc": [
+      "P",
+      4243039
+    ],
+    "Fparameters": [
+      "P",
+      4243072
+    ],
+    "Freset_declick": [
+      "P",
+      4243116
+    ],
+    "Fach_events_patch_clear": [
+      "P",
+      4243163
+    ],
+    "Fach_events_init": [
+      "P",
+      4243167
+    ],
+    "Fach_events_note": [
+      "P",
+      4243200
+    ],
+    "Fach_events_release": [
+      "P",
+      4243397
+    ],
+    "Fach_events_panic": [
+      "P",
+      4243438
+    ],
+    "Fach_events_bend": [
+      "P",
+      4243501
+    ],
+    "Fach_events_cc": [
+      "P",
+      4243544
+    ],
+    "Fpitch_notes": [
+      "Y",
+      4296070
+    ],
+    "Fpitch_bends": [
+      "Y",
+      4296326
+    ],
+    "Funpack": [
+      "P",
+      4243618
+    ],
+    "Fach_pitch_note_q32": [
+      "P",
+      4243631
+    ],
+    "Fach_pitch_bend_q47": [
+      "P",
+      4243660
+    ],
+    "Fach_swarm_advance": [
+      "P",
+      4243868
+    ],
+    "Fach_sine_fold_sample": [
+      "P",
+      4243914
+    ],
+    "Fach_tri_fold_sample": [
+      "P",
+      4244079
+    ],
+    "F__udivdi3": [
+      "P",
+      4244358
+    ],
+    "F__umoddi3": [
+      "P",
+      4244462
+    ],
+    "Fresident_patch": [
+      "Y",
+      4292949
+    ],
+    "Fresident_stats": [
+      "Y",
+      4293142
+    ],
+    "Fresident_output": [
+      "Y",
+      4293148
+    ],
+    "Fresident_sync": [
+      "Y",
+      4293174
+    ],
+    "Fresident_request": [
+      "Y",
+      4293198
+    ],
+    "Fresident_rx_fault": [
+      "Y",
+      4293202
+    ],
+    "Fresident_rx_read": [
+      "Y",
+      4293203
+    ],
+    "Fresident_rx_write": [
+      "Y",
+      4293204
+    ],
+    "Fresident_rx": [
+      "Y",
+      4293205
+    ],
+    "Fach_events_initial_x2": [
+      "Y",
+      4295800
+    ]
+  },
+  "source_snapshot": "snapshot-sine-kernel + sawsquare-next + MIDI BassBot simple",
+  "bss": [
+    [
+      4292608,
+      1,
+      0
+    ],
+    [
+      4292609,
+      1,
+      0
+    ],
+    [
+      4292610,
+      8,
+      0
+    ],
+    [
+      4292618,
+      273,
+      0
+    ],
+    [
+      4292891,
+      25,
+      0
+    ],
+    [
+      4292916,
+      21,
+      0
+    ],
+    [
+      4292937,
+      12,
+      0
+    ],
+    [
+      4292949,
+      193,
+      0
+    ],
+    [
+      4293142,
+      6,
+      0
+    ],
+    [
+      4293148,
+      26,
+      0
+    ],
+    [
+      4293174,
+      24,
+      0
+    ],
+    [
+      4293198,
+      4,
+      0
+    ],
+    [
+      4293202,
+      1,
+      0
+    ],
+    [
+      4293203,
+      1,
+      0
+    ],
+    [
+      4293204,
+      1,
+      0
+    ],
+    [
+      4293205,
+      256,
+      0
+    ]
+  ]
+}
