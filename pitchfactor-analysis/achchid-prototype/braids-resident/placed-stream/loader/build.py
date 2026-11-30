@@ -109,16 +109,16 @@ for address in (0x300,0x7f3,0x818,0x85f,0x8b1,0x8df,0x994):
     if ('P',address) not in images:fail(f'Required native API absent: P:{address:x}')
 
 # Separate masked bridge: preserve the entire parent save/restore sequence,
-# retain BSS API0994 in the parent image, remove only its C-time SR0 opening.
+# Retain CE and BSS API0994, removing only the C-time interrupt-mask opening.
 bridge_path=args.manifest.parent/'bridge_preempt.asm'
 bridge_bytes=bridge_path.read_bytes();input_hashes[str(bridge_path.resolve())]=digest(bridge_bytes)
 bridge_text=bridge_bytes.decode()
 first=re.split(r'^\s*org\s+p:',bridge_text,flags=re.M|re.I)
 if len(first)!=3:fail('Expected exactly bridge and BSS org blocks in bridge_preempt.asm')
 bridge='        org p:$b00\n'+first[1].split('\n',1)[1]
-bridge,count=re.subn(r'^\s*move\s+#>\$(?:0+),sr\s*$',
-                    '        ; boot: IRQ mask retained throughout C',bridge,flags=re.M|re.I)
-if count!=1:fail(f'Expected one C-time SR0 instruction, found {count}')
+bridge,count=re.subn(r'^\s*move\s+#>\$80000,sr\s*$',
+                    '        ; boot: IRQ mask and CE retained throughout C',bridge,flags=re.M|re.I)
+if count!=1:fail(f'Expected one C-time SR80000 instruction, found {count}')
 if not re.search(r'jsr\s+>\$'+f'{entry:x}'+r'\b',bridge,re.I):fail('Boot bridge calls unexpected C entry')
 (OUT/'bridge_boot.asm').write_text(bridge+'\n        end\n')
 run('bridge-assemble.log',[TOOLS/'asm56300.exe','-B','bridge_boot.cld','--','bridge_boot.asm'])

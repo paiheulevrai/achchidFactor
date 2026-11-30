@@ -1,6 +1,7 @@
 /* Included in the voice translation unit to reuse its one MIDI/note owner. */
 volatile unsigned int resident_panel_adc[30],resident_panel_received,resident_panel_scan;
 volatile unsigned int resident_panel_adc_ready;
+volatile unsigned int resident_audio_output_under,resident_audio_pcm_under;
 unsigned int resident_panel_words[16],resident_panel_dirty,resident_panel_blocks;
 AchPanel resident_panel;
 static AchPfPanel physical_panel;
@@ -39,6 +40,7 @@ static void panel_runtime_init(void) {
   ach_pf_init(&physical_panel,&resident_panel,ach_pf_midi_contact,&midi);
   ach_panel_events_init(&panel_events);
   previous_scan=resident_panel_scan=resident_panel_blocks=0;next_pot=0;
+  resident_audio_output_under=resident_audio_pcm_under=0;
   ach_pf_words_init(resident_panel_words);
   ach_pf_screen(&resident_panel,resident_panel_words);
   ach_pf_lights(&physical_panel,resident_panel_words);
@@ -73,6 +75,10 @@ static void panel_runtime_service(void) {
   if(!(resident_panel_blocks%40)) {
     ach_pf_screen(&resident_panel,resident_panel_words);
     ach_pf_lights(&physical_panel,resident_panel_words);
+    if(resident_audio_output_under || resident_audio_pcm_under)
+      ach_pf_audio_status(resident_audio_output_under,resident_audio_pcm_under,resident_panel_words);
+    ach_pf_led(resident_panel_words,ACH_PF_OVERLOAD,resident_audio_output_under!=0);
+    ach_pf_led(resident_panel_words,ACH_PF_SIGNAL,resident_audio_pcm_under!=0);
     resident_panel_dirty=1;
   }
 }

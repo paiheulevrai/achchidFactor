@@ -35,5 +35,6 @@ void ach_pf_words_init(unsigned int words[16]);
 void ach_pf_led(unsigned int words[16],int led,int lit);
 void ach_pf_lights(const AchPfPanel*,unsigned int words[16]);
 void ach_pf_screen(const AchPanel*,unsigned int words[16]);
+void ach_pf_audio_status(unsigned int output,unsigned int pcm,unsigned int words[16]);
 
 #endif

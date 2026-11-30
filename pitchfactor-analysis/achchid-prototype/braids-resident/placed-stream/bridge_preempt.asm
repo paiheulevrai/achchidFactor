@@ -37,7 +37,7 @@
         move m7,x:>$5a1
         move la,x:>$5a2
         move lc,x:>$5a3
-        move #>$300,sr
+        move #>$80300,sr
         move #>$ffffff,m0
         move #>$ffffff,m1
         move #>$ffffff,m2
@@ -48,7 +48,7 @@
         move #>$ffffff,m7
         move #>$1000,r6
         move x:>$5b0,a
-        move #>$0,sr
+        move #>$80000,sr
         nop
         jsr >$40a10f
         ori #$3,mr

@@ -47,6 +47,11 @@ cold_entry
         jsr >$994
 @INITIAL@
 @COUNTERS@
+        ; Entry cleared CE and flushed the cache; wait three cycles before any P transfer.
+        move #>$80300,sr
+        nop
+        nop
+        nop
         clr a
         move #>$480,r0
         do #64,clear_output_done

@@ -135,7 +135,11 @@ scan+='''        move x:>$5c0,a
         move #>$ffffff,m4
         jsr >$40069b
 '''
-scan+=f'''        move x:>$4004a3,x0
+scan+=f'''        move x:>$532,x0
+        move x0,y:>${symbol('resident_audio_output_under'):x}
+        move x:>$512,x0
+        move x0,y:>${symbol('resident_audio_pcm_under'):x}
+        move x:>$4004a3,x0
         move x0,y:>${symbol('resident_panel_received'):x}
         move x:>$4004de,a
         move x:>$5c1,x0

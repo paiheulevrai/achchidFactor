@@ -120,6 +120,26 @@ static void physical_test(void) {
     if(!(i&1) || i==15)CHECK(words[i]==before_words[i]);
     else CHECK((words[i]&0xf00000U)==(before_words[i]&0xf00000U));
   }
+  {
+    static const unsigned int counts[3][2]={{0,0},{7,3},{0xffffffU,0xffffffU}};
+    static const unsigned int expected_text[3][7]={
+      {0x2b6a,0x7b6f,0x7b6f,0x7b6f,0x6ba4,0x7b6f,0x7b6f},
+      {0x2b6a,0x7b6f,0x7b6f,0x7292,0x6ba4,0x7b6f,0x628e},
+      {0x2b6a,0x7bce,0x7bce,0x7bce,0x6ba4,0x7bce,0x7bce}
+    };
+    for(k=0;k<3;++k) {
+      for(i=0;i<16;++i)words[i]=before_words[i];
+      ach_pf_audio_status(counts[k][0],counts[k][1],words);
+      for(i=0;i<28;++i)for(j=0;j<5;++j) {
+        int lit=i%4<3 && ((expected_text[k][i/4]>>(12-j*3))&(1U<<(2-i%4)));
+        CHECK((!(words[1+2*(i%7)]&(1U<<(4-j+5*(i/7)))))==!!lit);
+      }
+      for(i=0;i<16;++i) {
+        if(!(i&1) || i==15)CHECK(words[i]==before_words[i]);
+        else CHECK((words[i]&0xf00000U)==(before_words[i]&0xf00000U));
+      }
+    }
+  }
   ach_panel_tick(&panel,2000);
   ach_panel_cc(&panel,20,1);ach_panel_cc(&panel,25,127);
   CHECK(ach_panel_parameter_value(&panel,ACH_SHAPER)==0.0);

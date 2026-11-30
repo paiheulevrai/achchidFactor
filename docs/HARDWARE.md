@@ -63,6 +63,36 @@ The JSON includes our quantized Open303 coefficients/lookup tables and state,
 not Eventide executable words. Linker-derived C addresses are substituted into
 the templates on every current build.
 
+## Instruction-cache context
+
+The old loader entered with SR.CE cleared, and both C bridge SR assignments
+cleared it again. The native 303 oscillator does not execute the heavy external
+Braids C loops, so a healthy 303 path did not establish sufficient Braids budget.
+
+The loader still leaves CE clear while installing code and running the resident
+initialization. Clearing CE at entry invalidates the cache; nothing fills it
+while disabled. After all runtime images are loaded, it writes SR `080300`
+and waits three NOP cycles before any program-space transfer. The boot bridge
+retains that cache and interrupt-mask state. The runtime bridge uses SR `080300` for setup and
+`080000` during C, restoring its caller's saved SR afterward. No cache toggle
+or flush is added per audio block, and arithmetic modes, queue sizes, oscillator
+math and external-memory wait-state registers are unchanged.
+
+These are DSP56300 Family Manual Rev. 5 sections 8.2, 8.5 and 8.6.2 constraints:
+cache-control instructions require CE enabled and three cycles after changing
+it; program-space transfers also require a three-instruction separation.
+Enabling the cache changes the internal RAM/cache partition, so this is not a
+generic recipe for code occupying the cache's program-RAM window. Our loader
+already rejects internal P destinations at or above `001C00`, leaving that
+window unused.
+
+The packaged-image regression fails at the old C entry with CE clear. It checks
+CE at initialization/runtime C entries and at opcode fetches, including inside
+aggregated DO loops and interrupts, alongside the existing audio, MIDI and memory tests.
+The emulator does not model physical cache-hit/miss costs; passing these checks
+does not prove that the hardware starvation is fixed. No bus wait states or
+burst mode are shortened or enabled speculatively.
+
 ## Controls
 
 | Physical control, left to right | Function |
@@ -83,6 +113,51 @@ CCs: 7 volume, 74 cutoff, 71 resonance, 73 env amount, 75 decay, 20 family,
 21 model, 22 accent, 23/24 params, 25 shaper OFF.
 Braids model IDs are 0, 2, 3 and 14. Encoder press/save are inactive.
 No USB application MIDI, presets, internal sequencer, sustain pedal or Eventide effects.
+
+## Audio starvation diagnostics
+
+The foreground panel service snapshots the existing native counters X:`532`
+(output queue empty) and X:`512` (PCM queue empty). Neither audio ISR nor
+oscillator arithmetic is changed. While both snapshots are zero the usual
+model/parameter display remains. After a nonzero snapshot, the display reads
+`OxxxPxx`: output starvation events, then PCM starvation events.
+The displayed numbers saturate at 999 and 99 rather than wrapping decimal digits.
+The underlying counters remain modulo 24 bits and reset on reboot, not on panic
+or a model change.
+
+The Overload LED means an output starvation was observed; Signal means a PCM
+starvation was observed. In this build those LEDs are diagnostics, not audio
+level meters. A healthy display without a fault overlay means both snapshots
+are zero; it is not proof of correct audio or of uninterrupted DMA servicing.
+Known physical display/LED glitches may make a hardware result inconclusive.
+Controls, MIDI and model selection remain active behind a fault overlay.
+
+Packaged-image tests inject counter values and check both the rendered pixels
+and serialized rows, including `O007P03` and saturated `O999P99`.
+A separate sensitivity test uses a deliberately smaller, hypothetical budget
+of 1000 cycles/slot instead of 1458: actual simulated output starvation must
+show `O999P00` and only the Overload LED. This is not a measurement of SRAM wait
+states, clocks or available DSP time on the pedal.
+The display runs at its existing cadence; formatting a fault adds foreground
+work, so this diagnostic is not timing-neutral. No new audio interrupts are added.
+
+Hardware result for diagnostic `85eac170` (user report): the counter stays
+stable in 303; switching to Braids immediately lights Peak and eventually
+shows `O999P00`. This confirms output queue starvation, without an observed
+PCM starvation.
+
+On 2026-11-30 the user reported successfully installing cache-enabled candidate
+`10801017` (full SHA256 in the build documentation), retaining the same diagnostics:
+303 sounds normal, all four Braids models produce clean sound, Peak stays off,
+and no starvation overlay appears. No artifacts were observed on the settings
+tried. The earlier report of silence was followed by explicit confirmation that
+both families work; its cause was not established.
+
+This is a user-reported listening/indicator result, not an instrumented timing
+measurement, exhaustive parameter sweep or long-duration test. No physical
+clock, cache speedup factor or remaining CPU margin has been measured.
+Build-time validation/provenance JSON remains unchanged: its hardware flags
+describe the offline build, before this manual installation and listening test.
 
 ## Starting another CFW
 

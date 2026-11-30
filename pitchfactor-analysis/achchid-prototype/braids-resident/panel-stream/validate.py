@@ -14,7 +14,8 @@ layout=json.loads((H/'layout.json').read_text());symbols=layout['symbols']
     for name in ('Fresident_stats','Fresident_rx_fault','Fresident_panel','Fresident_panel_words',
                  'Fresident_patch','Fresident_request','Fresident_panel_adc','Fresident_panel_scan',
                  'Fresident_braids_entry','Fresident_output','Fresident_sync',
-                 'Fach_swarm_init','Fach_swarm_strike','Fach_swarm_render','Fswarm'))+
+                 'Fach_swarm_init','Fach_swarm_strike','Fach_swarm_render','Fswarm',
+                 'Fresident_audio_output_under','Fresident_audio_pcm_under'))+
     f'constexpr unsigned DataEnd=0x{layout["y_end"]:x};\n')
 env=os.environ.copy();env['PATH']='C:/msys64/mingw64/bin;'+env['PATH']
 def run(name,command):
@@ -61,7 +62,8 @@ run('verify-build',compiler+['-I'+str(MUTABLE),'verify.cpp','timers.o','trace_me
                            'asmjit/libasmjit.a','vtuneSdk/libvtuneSdk.a')],
     '-Wl,--end-group','-lwinmm','-o','verify.exe'])
 for name,args in [('verify',[]),('shifted',['--shifted']),('aliased',['--aliased']),
-                  ('swarm-reference',['--swarm-reference'])]:
+                  ('swarm-reference',['--swarm-reference']),
+                  ('diagnostic-ui',['--diagnostic-ui']),('audio-starvation',['--audio-starvation'])]:
     output=run(name+'-validation',[H/'verify.exe',*args]).decode()
     print('\n'.join(line for line in output.splitlines()
                     if line.startswith(('UI frames=','PASS:','303 audio'))))

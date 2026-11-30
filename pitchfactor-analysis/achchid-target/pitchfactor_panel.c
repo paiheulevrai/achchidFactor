@@ -116,11 +116,9 @@ static unsigned int glyph(char c) {
   if(c=='?')return 0x6282;
   return 0;
 }
-void ach_pf_screen(const AchPanel* panel,unsigned int words[16]) {
-  char text[ACH_PANEL_TEXT+1];
+static void draw_text(const char* text,unsigned int words[16]) {
   int column,character,word=1,shift=0;
   unsigned int shape,pixels,mask;
-  ach_panel_screen(panel,text);
   for(character=0;character<ACH_PANEL_TEXT;++character) {
     shape=glyph(text[character]);
     for(column=0;column<4;++column) {
@@ -132,4 +130,19 @@ void ach_pf_screen(const AchPanel* panel,unsigned int words[16]) {
       word+=2;if(word==15){word=1;shift+=5;}
     }
   }
+}
+void ach_pf_screen(const AchPanel* panel,unsigned int words[16]) {
+  char text[ACH_PANEL_TEXT+1];
+  ach_panel_screen(panel,text);
+  draw_text(text,words);
+}
+void ach_pf_audio_status(unsigned int output,unsigned int pcm,unsigned int words[16]) {
+  char text[8];
+  int i;
+  if(output>999U)output=999U;
+  if(pcm>99U)pcm=99U;
+  text[0]='O';text[4]='P';text[7]=0;
+  for(i=3;i>0;--i){text[i]=(char)('0'+output%10U);output/=10U;}
+  for(i=6;i>4;--i){text[i]=(char)('0'+pcm%10U);pcm/=10U;}
+  draw_text(text,words);
 }

@@ -27,8 +27,10 @@ int main(int argc,char** argv) {
   const bool aliased=argc>1 && !std::strcmp(argv[1],"--aliased");
   const bool coldPxShared=argc>1 && !std::strcmp(argv[1],"--cold-px-shared");
   const bool rejectAllShared=argc>1 && !std::strcmp(argv[1],"--reject-all-shared");
-  const bool swarmReference=argc>1 && !std::strcmp(argv[1],"--swarm-reference");
-  const unsigned frameLimit=swarmReference ? 103200 : 50400;
+  const bool diagnosticUi=argc>1 && !std::strcmp(argv[1],"--diagnostic-ui");
+  const bool audioStarvation=argc>1 && !std::strcmp(argv[1],"--audio-starvation");
+  const bool swarmReference=audioStarvation || (argc>1 && !std::strcmp(argv[1],"--swarm-reference"));
+  const unsigned frameLimit=swarmReference ? 103200 : diagnosticUi ? 56400 : 50400;
   const unsigned offset=argc>1 && !std::strcmp(argv[1],"--shifted") ? 37 : 0;
   Validator validator;Memory memory(validator,0xe00000);
   panelSeparateExternalY=coldPxShared;
@@ -44,7 +46,7 @@ int main(int argc,char** argv) {
   Peripherals56367 py;Peripherals56362 px(&py);DSP dsp(memory,&px,&py);
   assert(memory.loadOMF("loader/cold.lod"));
   px.setDeviceId(0x367);px.getTimers().setTimerUpdateInterval(1);
-  auto& clock=px.getEsaiClock();clock.setCyclesPerSample(1458);
+  auto& clock=px.getEsaiClock();clock.setCyclesPerSample(audioStarvation ? 1000 : 1458);
   clock.setClockSource(EsxiClock::ClockSource::Cycles);clock.setEnabled(false);
   auto& port=px.getPortC();auto& clockPort=py.getPortE();
   std::array<unsigned,30> adc{};
@@ -133,6 +135,25 @@ int main(int argc,char** argv) {
     auto& h=px.getHDI08();h.writeHDR((h.readHDR()&~(1u<<11))|(unsigned(high)<<11));
   };
   line(true);dsp.setPC(0xd80000);
+  unsigned cachedBootEntries=0,cachedRuntimeEntries=0;
+  uint64_t cacheInstruction=~uint64_t(0);
+  auto checkCache=[&](unsigned pc) {
+    if(dsp.getInstructionCounter()==cacheInstruction)return;
+    cacheInstruction=dsp.getInstructionCounter();
+    if(capture)assert(dsp.regs().sr.var&SR_CE);
+    if(pc==Fresident_braids_entry) {
+      if(!(dsp.regs().sr.var&SR_CE)) {
+        std::puts("FAIL: instruction cache disabled at external C entry");
+        std::fflush(stdout);
+      }
+      assert(dsp.regs().sr.var&SR_CE);
+      assert((dsp.regs().sr.var&0x300)==(capture ? 0u : 0x300u));
+      if(capture)++cachedRuntimeEntries;else ++cachedBootEntries;
+    }
+  };
+  validator.write=[&](EMemArea area,TWord address) {
+    if(area==MemArea_P && address==dsp.getPC().toWord())checkCache(address);
+  };
   auto step=[&] {
     if(dsp.getPC().toWord()==0x24d)clock.setEnabled(true);
     dsp.exec();px.getTimers().exec();
@@ -158,6 +179,7 @@ int main(int argc,char** argv) {
     std::fflush(stdout);
   }
   assert(dsp.getPC().toWord()==0x8b1);
+  assert((dsp.regs().sr.var&SR_CE) && cachedBootEntries==5);
   assert((clockPort.hostRead()&0xc0)==0xc0 && routeSettleCycles>=7500000);
   std::printf("PASS audio DSP route: E7/E6 enabled, settling=%llu cycles (>=50 ms at 150 MHz)\n",
       (unsigned long long)routeSettleCycles);
@@ -209,6 +231,20 @@ int main(int argc,char** argv) {
   unsigned wideSwarmBlocks=0,previousUnderruns=0;
   uint64_t producerStart=0,producerMaximum=0,producerTotal=0;
   unsigned producerCalls=0;
+  unsigned diagnosticPhase=0;
+  auto checkDiagnostic=[&](unsigned output,unsigned pcm,bool saturated) {
+    assert(word(Fresident_audio_output_under)==output && word(Fresident_audio_pcm_under)==pcm);
+    const unsigned glyphs[2][7]={
+      {0x2b6a,0x7b6f,0x7b6f,0x7292,0x6ba4,0x7b6f,0x628e},
+      {0x2b6a,0x7bce,0x7bce,0x7bce,0x6ba4,0x7bce,0x7bce}};
+    for(unsigned x=0;x<28;++x)for(unsigned y=0;y<5;++y) {
+      const bool expected=x%4<3 && (glyphs[saturated][x/4]>>(12-y*3))&(1u<<(2-x%4));
+      const unsigned mask=1u<<(4-y+5*(x/7));
+      assert(!(word(Fresident_panel_words+1+2*(x%7))&mask)==expected);
+      assert(!(lastRows[x%7]&mask)==expected);
+    }
+    assert(!(lastRows[2]&(1u<<21)) && !(lastRows[0]&(1u<<20)));
+  };
   auto checkSwarm=[&] {
     if(!swarmPending)return;
     for(unsigned i=0;i<24;++i) {
@@ -225,6 +261,18 @@ int main(int argc,char** argv) {
   };
   auto stage=[&] {
     if(swarmReference)return;
+    if(diagnosticUi && frames>=50400) {
+      if(diagnosticPhase==0) {
+        assert(memory.get(MemArea_X,0x512)==0 && memory.get(MemArea_X,0x532)==0);
+        memory.set(MemArea_X,0x532,7);memory.set(MemArea_X,0x512,3);diagnosticPhase=1;
+      } else if(diagnosticPhase==1 && frames>=52800) {
+        checkDiagnostic(7,3,false);
+        memory.set(MemArea_X,0x532,1234);memory.set(MemArea_X,0x512,123);diagnosticPhase=2;
+      } else if(diagnosticPhase==2 && frames>=55200) {
+        checkDiagnostic(1234,123,true);diagnosticPhase=3;
+      }
+      return;
+    }
     unsigned current=frames/1200;
     if(current==22 || current==30) {
       const unsigned states[4]={0x20,0x60,0x40,0};
@@ -324,7 +372,9 @@ int main(int argc,char** argv) {
   };
   validator.write=[&](EMemArea area,TWord address) {
     // Opcode fetches remain observable even when an IRQ suppresses peripheral callbacks.
-    if(area==MemArea_P && address==dsp.getPC().toWord())referenceExec(address);
+    if(area==MemArea_P && address==dsp.getPC().toWord()) {
+      checkCache(address);referenceExec(address);
+    }
     if(area!=MemArea_Y || (address!=0x265 && address!=0x261))return;
     // Memory::get also marks reads as writes; qualify the two native store PCs.
     unsigned pc=dsp.getCurrentInstructionPC();
@@ -411,10 +461,31 @@ int main(int argc,char** argv) {
       producerCalls,producerCalls ? double(producerTotal)/producerCalls : 0.0,
       (unsigned long long)producerMaximum);
   assert(swarmChecks>240);
+  assert((dsp.regs().sr.var&SR_CE) && cachedRuntimeEntries>1000);
+  std::printf("PASS instruction cache: %u masked boot C entries and %u interruptible runtime C entries retain CE; no hardware timing claim.\n",
+      cachedBootEntries,cachedRuntimeEntries);
   assert(word(Fresident_rx_fault)==0);
   for(unsigned i=0;i<8;++i) {
     assert(word(0xff8+i)==0xabcdef && word(0x1800+i)==0xabcdef && word(DataEnd+i)==0xabcdef);
     assert(memory.get(MemArea_X,0x17f8+i)==0x987654 && memory.get(MemArea_X,0x1900+i)==0x987654);
+  }
+  if(diagnosticUi) {
+    assert(diagnosticPhase==3);
+    assert(memory.get(MemArea_X,0x532)==1234 && memory.get(MemArea_X,0x512)==123);
+    std::puts("PASS diagnostic UI: injected O007P03 and saturated O999P99 reached serial display; both fault LEDs set.");
+    return 0;
+  }
+  if(audioStarvation) {
+    assert(memory.get(MemArea_X,0x532)>999 && memory.get(MemArea_X,0x512)==0);
+    assert(word(Fresident_audio_output_under)>999 && word(Fresident_audio_pcm_under)==0);
+    const unsigned glyphs[7]={0x2b6a,0x7bce,0x7bce,0x7bce,0x6ba4,0x7b6f,0x7b6f};
+    for(unsigned x=0;x<28;++x)for(unsigned y=0;y<5;++y) {
+      const bool expected=x%4<3 && (glyphs[x/4]>>(12-y*3))&(1u<<(2-x%4));
+      assert(!(lastRows[x%7]&(1u<<(4-y+5*(x/7))))==expected);
+    }
+    assert(!(lastRows[2]&(1u<<21)) && (lastRows[0]&(1u<<20)));
+    std::puts("PASS diagnostic starvation: real output underruns displayed O999P00; hypothetical 1000 cycles/slot, NOT measured hardware timing.");
+    return 0;
   }
   if(swarmReference) {
     assert(memory.get(MemArea_X,0x512)==0 && memory.get(MemArea_X,0x532)==0);

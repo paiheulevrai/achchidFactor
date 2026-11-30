@@ -39,8 +39,30 @@ Validation of the local candidate:
 These are emulator results, not a proof of physical timing or listening quality.
 The preceding sounding hardware image has working 303 controls and normal/accented
 MIDI notes according to the user. CSAW crackles at some settings, and LED/display
-glitches remain unresolved. The new Swarm candidate has **not been flashed**.
+glitches remain unresolved.
 USB application MIDI, presets and an internal sequencer are not implemented.
+
+The user subsequently reported successfully flashing the `d546d40e` Swarm
+candidate, but all four Braids models still have audible artifacts; 303 is clean.
+A direct recording shows repeated brief drops toward zero in Sine/Triangle.
+The user then flashed diagnostic `85eac170`: the counter stays stable in 303,
+but Braids immediately lights Peak and continuously reaches `O999P00`.
+This confirms output queue starvation on hardware; no PCM starvation was observed.
+The diagnostic exposes the existing starvation counters as
+[`OxxxPxx` and fault LEDs](docs/HARDWARE.md#audio-starvation-diagnostics);
+it changes neither oscillator arithmetic nor the audio ISR.
+
+The current revision fixes a concrete execution-context difference: the cold
+loader enables the instruction cache after loading program memory, and the C
+bridges retain SR.CE rather than clearing it. Braids does its heavy work in
+external program memory; 303 uses the native oscillator path.
+Packaged-image tests check CE during masked initialization and interruptible
+runtime execution. The emulator does not establish a physical cache speedup.
+On 2026-11-30 the user reported installing cache-enabled candidate `10801017`:
+303 sounds normal, all four Braids models produce clean sound, Peak stays off,
+and no starvation overlay appears. No artifacts were observed on the settings
+tried. This supports the cache-context fix on hardware, not an exhaustive
+parameter sweep, long-duration validation or a measured CPU margin.
 
 ## Source layout
 

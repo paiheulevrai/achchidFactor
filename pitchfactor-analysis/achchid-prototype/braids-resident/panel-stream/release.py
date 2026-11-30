@@ -98,6 +98,8 @@ run('release-image-build',['C:/msys64/mingw64/bin/g++.exe','-std=c++17','-O2',
 results=[]
 decoded_count=None
 run('release-reject-all-shared',[out/'verify_image.exe','--reject-all-shared'])
+for name in ('diagnostic-ui','audio-starvation'):
+    run('release-image-'+name,[out/'verify_image.exe','--'+name])
 run('release-image-swarm-reference',[out/'verify_image.exe','--swarm-reference'])
 swarm_log=H/'release-image-swarm-reference.log'
 swarm_text=swarm_log.read_text()
@@ -124,6 +126,15 @@ assert int(swarm_decode[1])==decoded_count
 (out/'validation-results.json').write_text(json.dumps({
     'candidate_sha256':manifest['candidate_sha256'],
     'original_crt':True,'exact_decoded_words':decoded_count,'cases':results,
+    'instruction_cache':{
+        'enabled_after_program_load':True,'boot_and_runtime_c_entries_checked':True,
+        'hardware_performance_verified':False},
+    'audio_diagnostics':{
+        'display':'OxxxPxx; output saturates at 999, PCM at 99; nonzero counters override normal text',
+        'logs_sha256':{name:hashlib.sha256((H/('release-image-'+name+'.log')).read_bytes()).hexdigest()
+                       for name in ('diagnostic-ui','audio-starvation')},
+        'starvation_test_cycles_per_slot':1000,'normal_test_cycles_per_slot':1458,
+        'hardware_timing_measured':False},
     'swarm_reference':{
         'case':'swarm-reference','log_sha256':hashlib.sha256(swarm_log.read_bytes()).hexdigest(),
         'exact_pcm_samples':int(swarm_pcm[1]),'frames':swarm_frames,

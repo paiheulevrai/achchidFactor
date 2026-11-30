@@ -48,9 +48,21 @@ pitchfactor-analysis\achchid-prototype\braids-resident\panel-stream\candidate\aC
 ```
 
 The candidate's manifest and `validation-results.json` are beside it. Log hashes
-are bound to the candidate hash. For the current milestone the baseline candidate
-is 788,305 bytes, SHA256
-`d546d40eb316f6a0aef10a4e57c223ed97cb99313fb92ab2634cd4ff1201e16a`.
+are bound to the candidate hash. The current cache-enabled candidate with audio
+starvation diagnostics is 788,625 bytes, SHA256
+`10801017b3561864c824df9e8ced80fe2e0f3e5e730aca274a82b0ee3d359097`.
+The preceding diagnostic was 788,618 bytes, SHA256
+`85eac17094917d9d8a5e7aae4ffd7428d5f9ba16c27301e7704aeb23f26cf654`;
+its hardware test confirmed output starvation in Braids (`O999P00`, Peak),
+with 303 stable. The earlier `d546d40e...01e16a` also had Braids artifacts.
+On 2026-11-30 the user reported a successful flash of the cache-enabled successor:
+303 normal, all four Braids models sounding clean, Peak off and no starvation
+overlay on the settings tried. Long-duration and exhaustive tests remain open.
+The generated validation/provenance fields marked `hardware_tested=false`
+describe the offline build; this later user report does not rewrite those proofs.
+See
+[cache context](HARDWARE.md#instruction-cache-context) and
+[counter interpretation](HARDWARE.md#audio-starvation-diagnostics).
 Builds with modified sources/toolchains need their own validation; a matching
 version label is not a matching image.
 
